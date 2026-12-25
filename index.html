@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Lyric Studio</title>
+    <!-- Google Fonts: JetBrains Mono & Inter (with safe system fallbacks in CSS) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+
+    <!-- Application Modules (classic defer scripts for file:/// compatibility) -->
+    <script defer src="js/utils.js"></script>
+    <script defer src="js/highlighter.js"></script>
+    <script defer src="js/converter.js"></script>
+    <script defer src="js/particles.js"></script>
+    <script defer src="js/typer.js"></script>
+    <script defer src="js/songManager.js"></script>
+    <script defer src="js/ui.js"></script>
+    <script defer src="js/app.js"></script>
+</head>
+<body data-theme="neon">
+
+    <audio id="bg-audio"></audio>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <button type="button" id="record-exit-zone" aria-label="Thoát chế độ quay" title="Chạm hoặc nhấn Esc để thoát chế độ quay"></button>
+
+    <div id="mobile-backdrop" aria-hidden="true"></div>
+
+    <div id="app-shell">
+        <!-- LEFT: STAGE WORKSPACE -->
+        <section id="workspace" aria-label="Sân khấu xem trước Code Lyric">
+            <!-- Top Stage Toolbar -->
+            <div id="stage-topbar" class="w-full max-w-2xl flex items-center justify-between gap-2 z-20">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-semibold tracking-wide text-slate-100">Code Lyric Studio</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <div class="flex bg-white/5 p-0.5 rounded-lg border border-white/10 text-[11px]" role="group" aria-label="Tỷ lệ khung hình">
+                        <button type="button" id="btn-ratio-916" aria-pressed="true" class="px-2.5 py-1 rounded-md bg-fuchsia-600/80 text-white font-medium transition">9:16</button>
+                        <button type="button" id="btn-ratio-169" aria-pressed="false" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition">16:9</button>
+                    </div>
+                    <button type="button" id="btn-fullscreen" aria-label="Toàn màn hình" title="Toàn màn hình" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stage Frame -->
+            <div id="stage-frame-wrap">
+                <div id="stage">
+                    <div class="ambient-glow glow-1" aria-hidden="true"></div>
+                    <div class="ambient-glow glow-2" aria-hidden="true"></div>
+                    <div class="ambient-glow glow-3" aria-hidden="true"></div>
+
+                    <div id="bg-media-container" aria-hidden="true">
+                        <img id="bg-image" alt="Background">
+                        <video id="bg-video" autoplay loop muted playsinline></video>
+                    </div>
+                    <div id="bg-dim-overlay" aria-hidden="true"></div>
+
+                    <div class="guide-lines" aria-hidden="true"></div>
+
+                    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+                    <!-- Stage Header -->
+                    <header id="stage-header">
+                        <div id="header-title">TÊN BÀI HÁT</div>
+                        <div id="header-subtitle">CA SĨ</div>
+                    </header>
+
+                    <!-- Code Auto-Typer -->
+                    <main id="code-stage">
+                        <div id="focus-bar" aria-hidden="true"></div>
+                        <div id="code-track"></div>
+                        <div id="reflection-container" aria-hidden="true">
+                            <div id="reflection-line"><span class="code-line-inner"></span></div>
+                        </div>
+                    </main>
+
+                    <!-- 3-2-1 Countdown Overlay -->
+                    <div id="countdown-overlay" aria-live="assertive">
+                        <div id="countdown-number">3</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Playback & Audio Bar -->
+            <div id="stage-bottombar" class="w-full max-w-2xl flex flex-col gap-2 z-20">
+                <div id="audio-bar" class="hidden items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                    <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+                    <span id="audio-time-cur" class="text-[11px] font-mono text-slate-300 w-9">0:00</span>
+                    <input id="audio-scrubber" type="range" min="0" max="100" value="0" step="0.1" aria-label="Thanh tua nhạc nền" class="flex-1">
+                    <span id="audio-time-dur" class="text-[11px] font-mono text-slate-400 w-9 text-right">0:00</span>
+                </div>
+
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <button type="button" id="btn-play" aria-label="Phát" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-fuchsia-600/80 hover:bg-fuchsia-500 text-xs sm:text-sm font-medium text-white shadow-lg transition active:scale-95">
+                        <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        <span id="text-play">Phát</span>
+                    </button>
+
+                    <button type="button" id="btn-restart" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-medium text-slate-100 transition active:scale-95" title="Chạy lại (R)">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span class="hidden sm:inline">Chạy lại</span>
+                    </button>
+
+                    <button type="button" id="btn-record" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs sm:text-sm font-medium text-rose-200 transition active:scale-95">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true"></span>
+                        <span>Chế độ quay</span>
+                    </button>
+
+                    <button type="button" id="btn-open-mobile-panel" aria-expanded="false" aria-controls="control-panel" class="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-medium text-slate-200 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        <span>Bảng điều khiển</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: STUDIO CONTROL PANEL -->
+        <aside id="control-panel" aria-label="Bảng điều khiển bài hát và hiệu ứng">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                <div>
+                    <h1 class="text-sm font-semibold text-white">Quản lý &amp; Tùy chỉnh</h1>
+                    <p class="text-[11px] text-slate-400">Lưu trực tiếp trên trình duyệt</p>
+                </div>
+                <button type="button" id="btn-close-mobile-panel" aria-label="Đóng bảng điều khiển" class="lg:hidden p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Panel Main Navigation Tabs -->
+            <div class="grid grid-cols-3 gap-1 p-1.5 border-b border-white/10 bg-black/30 text-xs font-medium" role="tablist" aria-label="Mục điều khiển">
+                <button type="button" role="tab" aria-selected="true" aria-controls="tab-songs" data-panel-tab="songs" class="panel-tab-btn py-2 rounded-lg bg-white/10 text-white border border-white/15 transition">Bài hát</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-editor" data-panel-tab="editor" class="panel-tab-btn py-2 rounded-lg text-slate-400 hover:text-white transition">Lời &amp; Code</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-style" data-panel-tab="style" class="panel-tab-btn py-2 rounded-lg text-slate-400 hover:text-white transition">Giao diện</button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="studio-scroll flex-1 overflow-y-auto p-4 space-y-3.5">
+
+                <!-- TAB 1: SONG MANAGER -->
+                <div id="tab-songs" role="tabpanel" class="panel-tab-content space-y-3.5">
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label for="song-select" class="text-xs font-medium text-slate-300">Danh sách bài hát</label>
+                            <span id="song-count-badge" class="text-[11px] px-2 py-0.5 rounded-md bg-white/5 text-slate-400">0 bài</span>
+                        </div>
+                        <select id="song-select" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-sm text-white focus:outline-none focus:border-fuchsia-400"></select>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="btn-new-song" class="py-2 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition">Tạo mới</button>
+                            <button type="button" id="btn-save-song" class="py-2 px-2 rounded-lg bg-fuchsia-600/80 hover:bg-fuchsia-500 text-xs font-medium text-white transition">Lưu bài</button>
+                            <button type="button" id="btn-delete-song" class="py-2 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-xs font-medium text-rose-300 transition">Xóa</button>
+                        </div>
+
+                        <div id="delete-confirm-box" class="hidden p-2.5 rounded-lg bg-rose-950/60 border border-rose-500/40 flex items-center justify-between gap-2">
+                            <span class="text-xs text-rose-200">Xóa bài hát này?</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" id="btn-confirm-delete" class="px-2.5 py-1 rounded-md bg-rose-600 text-xs text-white font-medium">Xóa luôn</button>
+                                <button type="button" id="btn-cancel-delete" class="px-2.5 py-1 rounded-md bg-white/10 text-xs text-slate-200">Hủy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Realtime Song Info -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Thông tin bài hát</h3>
+
+                        <div>
+                            <label for="input-title" class="block text-xs text-slate-300 mb-1">Tên bài hát</label>
+                            <input id="input-title" type="text" placeholder="Nhập tên bài hát" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-fuchsia-400">
+                        </div>
+
+                        <div>
+                            <label for="input-artist" class="block text-xs text-slate-300 mb-1">Ca sĩ / Tác giả</label>
+                            <input id="input-artist" type="text" placeholder="Nhập tên ca sĩ hoặc tác giả" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/10 text-sm text-white focus:outline-none focus:border-fuchsia-400">
+                        </div>
+
+                        <div>
+                            <label for="select-lang" class="block text-xs text-slate-300 mb-1">Ngôn ngữ code</label>
+                            <select id="select-lang" class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/10 text-xs font-mono text-slate-200 focus:outline-none focus:border-fuchsia-400">
+                                <option value="py">Python (.py)</option>
+                                <option value="js">JavaScript (.js)</option>
+                                <option value="cpp">C++ (.cpp)</option>
+                                <option value="ts">TypeScript (.ts)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Record Mode Settings -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+                        <label for="toggle-countdown" class="flex items-center justify-between cursor-pointer">
+                            <div>
+                                <div class="text-xs font-medium text-slate-200">Đếm ngược 3 - 2 - 1 khi quay</div>
+                                <div class="text-[11px] text-slate-400">Chờ 3 giây trước khi tự chạy chữ</div>
+                            </div>
+                            <input id="toggle-countdown" type="checkbox" checked class="accent-fuchsia-500 w-4 h-4">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- TAB 2: LYRIC-TO-CODE EDITOR -->
+                <div id="tab-editor" role="tabpanel" class="panel-tab-content hidden space-y-3.5">
+                    <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-black/40 border border-white/10 text-xs" role="tablist" aria-label="Chế độ nhập liệu">
+                        <button type="button" role="tab" aria-selected="true" aria-controls="subtab-lyrics" id="subtab-btn-lyrics" class="py-1.5 rounded-md bg-white/10 text-white font-medium transition">Nhập lời bài hát</button>
+                        <button type="button" role="tab" aria-selected="false" aria-controls="subtab-code" id="subtab-btn-code" class="py-1.5 rounded-md text-slate-400 hover:text-white transition">Sửa code</button>
+                    </div>
+
+                    <div id="subtab-lyrics" role="tabpanel" class="space-y-3">
+                        <p class="text-[11px] text-slate-400 leading-relaxed">
+                            Dán lời bài hát vào đây (mỗi dòng 1 câu) để tự động tạo thành đoạn code theo ngôn ngữ đã chọn.
+                        </p>
+                        <textarea id="input-plain-lyrics" rows="10" aria-label="Lời bài hát thường" placeholder="Dán lời bài hát vào đây...&#10;Mỗi câu một dòng" class="w-full p-3 rounded-lg bg-black/50 border border-white/10 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-fuchsia-400"></textarea>
+
+                        <button type="button" id="btn-convert-lyrics" class="w-full py-2.5 px-4 rounded-lg bg-fuchsia-600/80 hover:bg-fuchsia-500 text-xs font-semibold text-white transition active:scale-95">
+                            Tạo code &amp; Chạy thử
+                        </button>
+                    </div>
+
+                    <div id="subtab-code" role="tabpanel" class="hidden space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <label for="input-code">Chỉnh sửa từng dòng code</label>
+                            <span>Chờ theo giây: <code class="text-fuchsia-300">| 2.5</code> cuối dòng</span>
+                        </div>
+                        <textarea id="input-code" rows="12" spellcheck="false" class="w-full p-3 rounded-lg bg-black/60 border border-white/10 text-xs font-mono text-slate-100 leading-relaxed focus:outline-none focus:border-fuchsia-400"></textarea>
+                        <button type="button" id="btn-apply-code" class="w-full py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-medium text-white transition">
+                            Cập nhật &amp; Chạy lại
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: STYLE, MEDIA & AUDIO -->
+                <div id="tab-style" role="tabpanel" class="panel-tab-content hidden space-y-3.5">
+                    <!-- Themes -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                        <span class="block text-xs font-medium text-slate-300">Bảng màu sân khấu</span>
+                        <div class="grid grid-cols-5 gap-2" id="theme-picker" role="group" aria-label="Chọn bảng màu">
+                            <button type="button" data-theme-val="neon" aria-pressed="true" aria-label="Bảng màu Tím-Cyan Neon" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-fuchsia-400 bg-white/10" title="Tím-Cyan Neon">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-fuchsia-500 to-sky-400" aria-hidden="true"></span>
+                                <span class="text-[10px] text-slate-200">Neon</span>
+                            </button>
+                            <button type="button" data-theme-val="midnight" aria-pressed="false" aria-label="Bảng màu Xanh Đêm" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-white/10 bg-white/5" title="Xanh Đêm">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-blue-700 to-cyan-400" aria-hidden="true"></span>
+                                <span class="text-[10px] text-slate-300">Đêm</span>
+                            </button>
+                            <button type="button" data-theme-val="crimson" aria-pressed="false" aria-label="Bảng màu Đỏ Hồng" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-white/10 bg-white/5" title="Đỏ Hồng">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-rose-700 to-pink-400" aria-hidden="true"></span>
+                                <span class="text-[10px] text-slate-300">Đỏ</span>
+                            </button>
+                            <button type="button" data-theme-val="matrix" aria-pressed="false" aria-label="Bảng màu Xanh Lá Matrix" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-white/10 bg-white/5" title="Xanh Lá">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-700 to-lime-400" aria-hidden="true"></span>
+                                <span class="text-[10px] text-slate-300">Matrix</span>
+                            </button>
+                            <button type="button" data-theme-val="golden" aria-pressed="false" aria-label="Bảng màu Vàng Hoàng Hôn" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-lg border border-white/10 bg-white/5" title="Vàng Hoàng Hôn">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-600 to-yellow-300" aria-hidden="true"></span>
+                                <span class="text-[10px] text-slate-300">Vàng</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Speed, Delay & Font Size -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <label for="slider-speed" class="text-slate-300">Tốc độ gõ</label>
+                                <span id="val-speed" class="text-fuchsia-300 font-mono">70 ms/ký tự</span>
+                            </div>
+                            <input id="slider-speed" type="range" min="20" max="180" step="5" value="70">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <label for="slider-delay" class="text-slate-300">Nghỉ mặc định giữa dòng</label>
+                                <span id="val-delay" class="text-sky-300 font-mono">700 ms</span>
+                            </div>
+                            <input id="slider-delay" type="range" min="150" max="3000" step="50" value="700">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <label for="slider-fontsize" class="text-slate-300">Cỡ chữ Code</label>
+                                <span id="val-fontsize" class="text-slate-300 font-mono">14.5 px</span>
+                            </div>
+                            <input id="slider-fontsize" type="range" min="11" max="20" step="0.5" value="14.5">
+                        </div>
+                    </div>
+
+                    <!-- Particles & Visual Toggles -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <label for="slider-particles" class="text-slate-300">Mật độ hạt nền</label>
+                                <span id="val-particles" class="text-fuchsia-300 font-mono">40 hạt</span>
+                            </div>
+                            <input id="slider-particles" type="range" min="0" max="80" step="5" value="40">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label for="toggle-hearts" class="flex items-center justify-between p-2.5 rounded-lg bg-black/30 border border-white/10 cursor-pointer">
+                                <span class="text-xs text-slate-200">Tim bay</span>
+                                <input id="toggle-hearts" type="checkbox" checked class="accent-fuchsia-500 w-4 h-4">
+                            </label>
+                            <label for="toggle-sparkles" class="flex items-center justify-between p-2.5 rounded-lg bg-black/30 border border-white/10 cursor-pointer">
+                                <span class="text-xs text-slate-200">Sao lấp lánh</span>
+                                <input id="toggle-sparkles" type="checkbox" checked class="accent-sky-500 w-4 h-4">
+                            </label>
+                            <label for="toggle-depth" class="flex items-center justify-between p-2.5 rounded-lg bg-black/30 border border-white/10 cursor-pointer">
+                                <span class="text-xs text-slate-200">Mờ chiều sâu</span>
+                                <input id="toggle-depth" type="checkbox" checked class="accent-fuchsia-500 w-4 h-4">
+                            </label>
+                            <label for="toggle-reflection" class="flex items-center justify-between p-2.5 rounded-lg bg-black/30 border border-white/10 cursor-pointer">
+                                <span class="text-xs text-slate-200">Phản chiếu</span>
+                                <input id="toggle-reflection" type="checkbox" checked class="accent-sky-500 w-4 h-4">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Background Image / Video -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-300">Ảnh / Video nền</span>
+                            <button type="button" id="btn-clear-bg" class="text-[11px] text-rose-400 hover:text-rose-300 hidden">Xóa nền</button>
+                        </div>
+                        <label for="input-bg-file" class="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg border border-dashed border-white/20 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-slate-200 transition">
+                            <span id="bg-file-label" class="truncate">Chọn ảnh hoặc video (MP4/JPG/PNG)</span>
+                            <input id="input-bg-file" type="file" accept="image/*,video/*" class="hidden">
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <div class="flex justify-between text-[11px] mb-1">
+                                    <label for="slider-dim" class="text-slate-400">Độ tối</label>
+                                    <span id="val-dim" class="font-mono text-slate-300">55%</span>
+                                </div>
+                                <input id="slider-dim" type="range" min="0" max="95" step="5" value="55">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] mb-1">
+                                    <label for="slider-blur" class="text-slate-400">Độ mờ</label>
+                                    <span id="val-blur" class="font-mono text-slate-300">4px</span>
+                                </div>
+                                <input id="slider-blur" type="range" min="0" max="24" step="1" value="4">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Background Audio -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-300">Nhạc nền (MP3 / WAV / M4A)</span>
+                            <button type="button" id="btn-clear-audio" class="text-[11px] text-rose-400 hover:text-rose-300 hidden">Xóa nhạc</button>
+                        </div>
+                        <label for="input-audio-file" class="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-lg border border-dashed border-white/20 bg-white/5 hover:bg-white/10 cursor-pointer text-xs text-slate-200 transition">
+                            <span id="audio-file-label" class="truncate">Tải nhạc từ máy để khớp nhịp</span>
+                            <input id="input-audio-file" type="file" accept="audio/*" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+</body>
+</html>
